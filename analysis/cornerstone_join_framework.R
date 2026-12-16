@@ -40,7 +40,7 @@ df_inspire_frame <- read_excel(here::here("data", "raw", "inspire_descriptions_m
   clean_names() 
 
 
-# fix the date information and deal with the na values 
+# fix the date information and deal with the na values
 
 df_ienrol_frame <- df_ienrol_frame |> 
     mutate(
@@ -52,7 +52,7 @@ df_ienrol_frame <- df_ienrol_frame |>
     last_date_run = as.Date(
       as.numeric(last_date_run),
       origin = "1899-12-30" # don't change the origin, this is for the excel serial numbers
-    ))
+    )) 
 
 
 # fix the date format
@@ -185,7 +185,7 @@ df_join_frame <- df_join_frame |>
   select(-ienrol_course_code)
 
 
-#### FIX THE NAMING ISSUES FOR THE FRAMEWORK ####
+#### FIX THE NAMING ISSUES FOR THE JOINED FRAMEWORK ####
 
   # the training data is already fixed
   # all of the exceptions are in the 'title_case_exceptions.R' script. 
@@ -218,7 +218,10 @@ df_join_frame <-
   mutate (event_name = str_replace(event_name, "^HDR Thesis Writing Discussion Group.*$",
                                    "Thesis Writing Discussion Group")) |> 
   mutate (event_name = str_replace(event_name, "^Building Research Leaders.*$", 
-                                   "Building Research Leaders for ECRs"))
+                                   "Building Research Leaders for ECRs")) |> 
+  mutate (event_name = str_replace (event_name, "^Where Are the Self-Correcting.*$", "Open Science Speaker Series")) |> 
+  mutate (event_name = str_replace(event_name, "^Open Science Speaker.*$", 
+                                   "Open Science Speaker Series"))
 
 
 # update the framework names to match those already changed in the training data
@@ -251,7 +254,7 @@ df_join_frame <-
       TRUE ~ as.character(event_name)))
 
 
-#fix the names based on the codes for the mentoring program
+#fix the names based on the codes for the mentoring program (and the speaker series)
 df_join_frame <- df_join_frame |> 
   mutate (
     event_name = case_when (
@@ -300,6 +303,7 @@ df_join_frame <- df_join_frame |>
                                      event_id == "ERL21" ~ "Yes",
                                      event_id == "BRL20" ~ "Yes",
                                      event_id == "TESTP" ~ "Yes",
+                                     event_id == "OPRE25" ~ "Yes",
                                      TRUE ~ as.character("No"))) |> 
   filter(duplicate_code == "No") |> 
   select(-c(duplicate_code)) 
@@ -357,20 +361,18 @@ df_join_frame |>
 
 #### JOIN TRAINING DATA WITH FRAMEWORK DATA ####
 
-# join the training data with the mapping framework. As of Nov 3, this gives 30530
+# join the training data with the mapping framework. As of Nov 5, this gives 30515
   # use the name from the joined framework, rather than from the training data
+  # the training data (as the larger tibble) has to go first to make sure that it joins properly. 
 
-df_join <-  df_join_frame|> 
-  left_join (df_training |> select (-event_name),
-             by = "event_id")
 
-# figure out if there are any NAs -- deal with them if there are
+df_join <- df_training |>
+  select(-event_name) |>
+  left_join(
+    df_join_frame,
+    by = "event_id"
+  )
 
-df_join |>
-  filter(if_any(
-    c(event_id, event_name, capability_num, capability_name, course_description),
-    is.na
-  ))
 
 
 #### CLEAN UP FOR THE TEMPLATES ####
@@ -380,6 +382,9 @@ df_join |>
 df_join <- df_join |>  
   dplyr::mutate (event_name = case_when (
               event_id == "ARC1" ~ "ARC Outreach: Special Research Initiative for Australian Society, History & Culture",
+              event_id == "TP21" ~ "Applying for a Young Tall Poppy Award",
+              event_id == "REFC" ~ "The Research Environment, Funding Categories and How to Apply for Funding",
+              event_id == "OGR289" ~ "HDR Supervisor Seminar: On the Supervisor-Student Working Alliance",
               TRUE ~ as.character(event_name)))
 
 
@@ -426,9 +431,23 @@ df_join <- df_join |>
   dplyr::mutate(start_date_time = paste(date, "09:00"),
                 end_date_time = paste(date, "16:00")) 
 
+# before we format for the templates we need to filter out the NAs 
+# these are sessions that were cancelled or run pre-2018, so there's
+# no session data in df_join. Need to filter them out now. 
 
+df_join <- df_join |> 
+  filter(!is.na(session_id))
+
+# figure out if there are any NAs -- deal with them if there are
+
+df_join |>
+  filter(if_any(
+    c(event_id, event_name, capability_num, capability_name, course_description, session_id),
+    is.na
+  ))
 
 #### FORMAT FOR EVENT TEMPLATE & WRITE THE DATA ####
+
 
 # keep just the unique courses, to upload to the event template guide
 
@@ -468,11 +487,10 @@ write_xlsx(df_session,
 
 df_training_record <- df_join |> 
   select(c(event_id, session_id, event_name, date, fan, attendance_status, 
-           vendor_provider,training_contact_email)) |> 
-  unique()
+           vendor_provider,training_contact_email))
 
 # for the session template
 
-write_xlsx(df_session,
+write_xlsx(df_training_record,
            here::here("data", "cornerstone_data", "cleaned_for_training_record.xlsx"))
 

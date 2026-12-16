@@ -1,8 +1,8 @@
 ---
-title: "Researcher Training and Development Sessions for 2025"
+title: "Researcher Training and Development Sessions for 2026"
 subtitle: "Joint Report from RDS & OGR Teams"
 #author: "Jen Beaudry"
-#date: "06/02/2026"
+#date: "15/12/2026"
 output: pdf_document
 editor_options: 
   chunk_output_type: console
@@ -75,14 +75,17 @@ fig_nums <- captioner(prefix = "Figure")
 
 ```
 
-<!--  This reruns the cleaning script so we don't have to run that separately when we update the data. 
-  I think. Check that this works! It might only happen when we knit the file.-->
 
-```{r child = here::here("analysis", "0_cleaning_2025_training_data.Rmd"), include=FALSE, eval=FALSE}
+```{r load data, include = FALSE}
+
+source(here::here("analysis", "0_preprocessing_2026_training_data.R"))
+
+
 
 ```
 
-```{r load all training data}
+
+```{r load all training data, eval = FALSE}
 
 # load data from the five files: each source separately and then the join files
 
@@ -133,8 +136,7 @@ cols <- c("event_num",
           "role", 
           "department",
           "modality",
-          "data_source", 
-          "team")
+          "data_source")
 
 df_ienrol <- df_ienrol %>% 
   dplyr::mutate(across(all_of(cols), ~factor(.)))
@@ -289,11 +291,11 @@ missing_ienrol <- 2
 
 # calculate number of courses
 
-n_courses_rds_df <- df_ienrol %>% 
+n_courses_df <- df_ienrol %>% 
   filter(attendance_status == "Attended") %>% 
   count(course_name, event_num)
 
-n_courses_rds <- sum(nrow(n_courses_rds_df) + missing_ienrol)
+n_courses_df <- sum(nrow(n_courses_rds_df) + missing_ienrol)
 
 # calculate number of attendees
   # this number will differ from the T&D spreadsheet because we have had attendees that are not in iEnrol

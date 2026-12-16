@@ -81,6 +81,7 @@ df_ienrol <- df_ienrol |>
    dplyr::mutate(
     event_name = case_when (
       event_name == "Grant Writing: Narrative, Articulation & Clarity" ~ "Grant Writing: Narrative, Articulation and Clarity",
+      event_name == "Where Are the Self-Correcting Mechanisms in Science?" ~ "Open Science Speaker Series",
        event_name == "Industry Engagement for Researchers:  Panel Discussion" ~ "Industry Engagement for Researchers: Panel Discussion",
        event_name == "Flinders Research Fast Start: Researcher Induction Program" ~ "Research FastStart Induction Program",
       event_name == "Craft a Compelling CV Workshop [Online]" ~ "Craft a Compelling CV for Academics Workshop",
@@ -114,21 +115,23 @@ df_ienrol <- df_ienrol |>
   mutate (event_name = str_replace(event_name, "^Animal Researcher Information Session: ResearchNow.*$", 
                                    "Animal Researcher Information Session: ResearchNow Ethics and Biosafety")) |> 
   mutate (event_name = str_replace(event_name, "^The Flinders University Researcher.*$", 
-                                   "Researcher Mentoring Program: Closing Celebration"))
+                                   "Researcher Mentoring Program: Closing Celebration")) |>
+  mutate (event_name = str_replace(event_name, "^Open Science Speaker.*$", 
+                                   "Open Science Speaker Series"))
+  
 
 
 df_codes <- df_codes |>
    dplyr::mutate(
      event_name = case_when (
     event_name == "Grant Writing: Narrative, Articulation & Clarity" ~ "Grant Writing: Narrative, Articulation and Clarity",
-#       course_name == "Animal Researcher information session" ~ "Animal Researcher Information Session",
+    event_name == "Where Are the Self-Correcting Mechanisms in Science?" ~ "Open Science Speaker Series",
     event_name == "Flinders Research Fast Start: Researcher Induction Program" ~ "Research FastStart Induction Program",
     event_name == "ARC Discovery Projects: Strategic Advice for EOIs" ~ "Strategic Advice for ARC Discovery Projects",
     event_name == "Building Research Leaders" ~ "Building Research Leaders for ECRs",
     event_name == "Connect with ARC Grants: One-on-one virtual meeting" ~ "Connect with ARC Grants: One-on-one Virtual Meeting",
     event_name == "Researcher Mentoring Program: Mentor orientation" ~ "Researcher Mentoring Program: Mentor Orientation Session",
     event_name == "Researcher Mentoring Program: Mentee Info Session" ~ "Researcher Mentoring Program: Mentee Information Session",
-#       course_name == "Biosafety Training – Storage and Transport of Biological Hazards" ~ "Biosafety Training: Storage and Transport of Biological Hazards",
        TRUE ~ as.character(event_name) 
     )
   ) |>
@@ -145,7 +148,9 @@ df_codes <- df_codes |>
   mutate (event_name = str_replace(event_name, "^The Flinders University Building.*$", 
                                    "Building Research Leaders for ECRs")) |> 
   mutate (event_name = str_replace(event_name, "^The Flinders University Researcher.*$", 
-                                   "Researcher Mentoring Program: Closing Celebration"))
+                                   "Researcher Mentoring Program: Closing Celebration")) |> 
+  mutate (event_name = str_replace(event_name, "^Open Science Speaker.*$", 
+                                   "Open Science Speaker Series"))
 
 
 # rename course_name in codes & remove the duplicates & assign new codes as needed
@@ -188,6 +193,7 @@ df_codes <- df_codes |>
                                      course_code == "ETHOS" ~ "Yes",
                                      course_code == "ERL21" ~ "Yes",
                                      course_code == "BRL20" ~ "Yes",
+                                     course_code == "OPRE25" ~ "Yes",
                                      TRUE ~ as.character("No"))) |> 
   filter(duplicate_code == "No") |> 
   select(-duplicate_code)
@@ -443,7 +449,7 @@ df_inspire_ienrol <- full_join(
   by = c("event_id", "event_name", "date", "fan", "attendance_status"))
 
 
-# as of Oct 27, this should give us 30515 rows. 
+# as of Nov 5, this should give us 30515 rows. 
 
 
 #### RECODE THE SELECTED INSPIRE ONES TO MATCH THE REVISED INSPIRE FRAMEWORK MAPPING
@@ -529,7 +535,6 @@ df_numbered <- df_inspire_ienrol %>%
 df_inspire_ienrol <- df_inspire_ienrol |> 
   left_join(df_numbered, by = c("event_id", "date")) |> 
   mutate(session_id = paste(event_id, event_num, sep = "_")) |> 
-#  relocate(event_id, .before = event_name) |> 
   relocate(session_id, .before = event_name) |> 
   select(-c(unique_session, event_num))
 
